@@ -3,16 +3,20 @@
 const TOTAL_STEPS = 6;
 let currentStep = 1;
 
-// ── Step labels for progress bar
 const STEP_LABELS = ['Info', 'Historial', 'Evaluación', 'Hábitos', 'Objetivos', 'Consentimiento'];
+
+const WA_NUMBER = '573503752158';
 
 // ── Init
 document.addEventListener('DOMContentLoaded', () => {
-  const today = new Date().toISOString().split('T')[0];
-  document.getElementById('clientDate').value = today;
+  document.getElementById('clientDate').value = todayISO();
   buildProgressSteps();
   updateProgress();
 });
+
+function todayISO() {
+  return new Date().toISOString().split('T')[0];
+}
 
 function buildProgressSteps() {
   const container = document.getElementById('progressSteps');
@@ -33,6 +37,12 @@ function updateProgress() {
   });
 }
 
+// ── Toggle pain detail field
+function togglePainDetail(show) {
+  document.getElementById('painDetailGroup').classList.toggle('hidden', !show);
+  if (!show) document.getElementById('painDetail').value = '';
+}
+
 // ── Navigation
 function goStep(n) {
   if (n > currentStep && !validateStep(currentStep)) return;
@@ -40,47 +50,44 @@ function goStep(n) {
   currentStep = n;
   const nextEl = document.getElementById(`step${currentStep}`);
   nextEl.classList.remove('hidden');
-  nextEl.classList.add('animate');
   updateProgress();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ── Validation per step
+// ── Validation
 function validateStep(step) {
   if (step === 1) {
     const name = document.getElementById('clientName').value.trim();
-    const artist = document.getElementById('nailArtist').value.trim();
     const services = document.querySelectorAll('input[name="service"]:checked');
     if (!name) { flashField('clientName', 'Ingresa el nombre de la clienta'); return false; }
-    if (!artist) { flashField('nailArtist', 'Ingresa el nombre de la nail artist'); return false; }
-    if (!services.length) { alert('Selecciona al menos un servicio de interés.'); return false; }
+    if (!services.length) { alert('Selecciona al menos un tipo de servicio.'); return false; }
   }
   return true;
 }
 
 function flashField(id, msg) {
   const el = document.getElementById(id);
-  el.style.borderColor = '#9B3A2C';
+  el.style.borderColor = '#C0392B';
   el.placeholder = msg;
   el.focus();
   setTimeout(() => { el.style.borderColor = ''; }, 2000);
 }
 
-// ── Collect all form data
+// ── Collect data
 function collectData() {
-  const get = id => document.getElementById(id)?.value ?? '';
+  const get   = id   => document.getElementById(id)?.value ?? '';
   const radio = name => document.querySelector(`input[name="${name}"]:checked`)?.value ?? null;
-  const checks = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(e => e.value);
+  const checks= name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(e => e.value);
 
   return {
     name:        get('clientName'),
     date:        get('clientDate'),
-    artist:      get('nailArtist'),
     services:    checks('service'),
     allergy:     radio('allergy'),
     pregnant:    radio('pregnant'),
     fungi:       radio('fungi'),
     pain:        radio('pain'),
+    painDetail:  get('painDetail'),
     visual:      checks('visual'),
     alerts:      checks('alert'),
     handwash:    radio('handwash'),
@@ -94,26 +101,35 @@ function collectData() {
 
 // ── Diagnosis engine
 function diagnose(d) {
-  const hasAlerts = d.alerts.length > 0;
-  const hasPain   = d.pain === 'si';
-  const isBiter   = ['ocasional','frecuente'].includes(d.biting);
+  // Alerts graves que bloquean el servicio
+  const SERIOUS = ['hongo', 'sangrado', 'mal_olor', 'coloracion'];
+  const seriousAlerts = d.alerts.filter(a => SERIOUS.includes(a));
+  const minorAlerts   = d.alerts.filter(a => !SERIOUS.includes(a)); // inflamacion, dolor_tacto
+
+  const hasSerious   = seriousAlerts.length > 0;
+  const hasPain      = d.pain === 'si';
+  const isBiter      = ['ocasional','frecuente'].includes(d.biting);
   const highExposure = d.exposure === 'si' || d.handwash === 'alta';
-  const wantsLength  = d.goals.includes('alargar');
-  const wantsReinforce = d.goals.includes('reforzar') || d.goals.includes('debiles') || d.goals.includes('no_morder');
-  const wantsNatural   = d.goals.includes('natural') && !wantsLength && !wantsReinforce;
-  const visualWeak = d.visual.some(v => ['delgada','quebradiza','blanda','descamacion'].includes(v));
-  const isBitten   = d.visual.includes('mordida');
+  const visualWeak   = d.visual.some(v => ['delgada','quebradiza','blanda','descamacion'].includes(v));
+  const isBitten     = d.visual.includes('mordida');
+
+  const wantsLength   = d.goals.includes('alargar');
+  const wantsReinforce= d.goals.includes('reforzar') || d.goals.includes('no_morder');
+  const wantsNatural  = d.goals.includes('natural') && !wantsLength && !wantsReinforce;
+  const wantsLow      = d.goals.includes('bajo_mantenimiento');
+  const wantsDuration = d.goals.includes('duracion');
+
+  const isPedicura  = d.services.includes('pedicura') && !d.services.includes('manicura') && !d.services.includes('ambos');
+  const isManicura  = d.services.includes('manicura') && !d.services.includes('pedicura') && !d.services.includes('ambos');
 
   let status, statusClass, service, maintLevel, nextMaint;
   const findings = [];
   const tips     = [];
 
-  // ── Determine status
-  if (hasAlerts || hasPain) {
-    status      = 'No apta para servicio cosmético hoy';
+  // ── Estado
+  if (hasSerious) {
+    status      = 'Requiere atención antes del servicio';
     statusClass = 'no-service';
-    service     = 'Valoración médica previa al servicio';
-    maintLevel  = '—';
   } else if (d.visual.includes('saludable') && !visualWeak) {
     status      = 'Excelente';
     statusClass = 'excellent';
@@ -125,69 +141,95 @@ function diagnose(d) {
     statusClass = 'good';
   }
 
-  // ── Service recommendation (only when no alert)
-  if (!hasAlerts && !hasPain) {
+  // ── Servicio recomendado
+  if (hasSerious) {
+    service    = 'Valoración profesional previa al servicio';
+    maintLevel = '—';
+  } else if (isPedicura) {
+    // Pedicura: opciones simplificadas
+    if (highExposure || visualWeak) {
+      service    = 'Pedicura semipermanente con Rubber Base';
+      maintLevel = 'Medio';
+    } else if (wantsLow || wantsNatural) {
+      service    = 'Pedicura tradicional';
+      maintLevel = 'Bajo';
+    } else {
+      service    = 'Pedicura semipermanente';
+      maintLevel = 'Medio';
+    }
+  } else {
+    // Manicura o ambos
     if (wantsLength) {
-      service = 'Dual Form o Polygel';
+      service    = 'Dual Form o Polygel';
       maintLevel = 'Alto';
     } else if (isBiter || isBitten) {
-      service = 'Builder Gel corto o Polygel';
+      service    = 'Builder Gel corto o Polygel';
       maintLevel = 'Medio';
     } else if (highExposure) {
-      service = 'Builder Gel o Semipermanente con Rubber Base';
+      service    = 'Builder Gel o Semipermanente con Rubber Base';
       maintLevel = 'Medio';
     } else if (wantsReinforce || visualWeak) {
-      if (d.visual.includes('delgada') || d.visual.includes('blanda') || d.visual.includes('descamacion')) {
-        service = 'Semipermanente con Rubber Base';
-      } else {
-        service = 'Builder Gel';
-      }
+      service    = d.visual.some(v => ['delgada','blanda','descamacion'].includes(v))
+        ? 'Semipermanente con Rubber Base'
+        : 'Builder Gel';
       maintLevel = 'Medio';
-    } else if (wantsNatural || d.goals.includes('bajo_mantenimiento')) {
-      service = 'Esmaltado tradicional o Semipermanente';
+    } else if (wantsNatural || wantsLow) {
+      service    = 'Esmaltado tradicional o Semipermanente';
       maintLevel = 'Bajo';
-    } else if (d.goals.includes('duracion')) {
-      service = 'Semipermanente con Rubber Base';
+    } else if (wantsDuration) {
+      service    = 'Semipermanente con Rubber Base';
       maintLevel = 'Medio';
     } else {
-      service = 'Semipermanente con Rubber Base';
+      service    = 'Semipermanente con Rubber Base';
       maintLevel = 'Bajo';
     }
   }
 
-  // ── Next maintenance
+  // ── Próximo mantenimiento
   const maintMap = { '1sem':'1 semana','2sem':'2 semanas','3sem':'3 semanas','4sem':'4 semanas o más' };
   nextMaint = maintMap[d.maintenance] ?? '2–3 semanas';
 
-  // ── Findings
-  if (hasAlerts)             findings.push('Se detectaron signos de alerta que requieren atención médica antes de cualquier servicio.');
-  if (d.allergy === 'si')    findings.push('Clienta refiere alergia a productos cosméticos — revisar ingredientes de los productos a usar.');
-  if (d.pregnant === 'si')   findings.push('Clienta está embarazada — limitar uso de acetona y monómeros; priorizar ventilación.');
-  if (d.fungi === 'si')      findings.push('Antecedente de hongos o infecciones en los últimos 12 meses.');
-  if (hasPain)               findings.push('Clienta reporta dolor o sensibilidad activa en la uña — no se recomienda servicio hoy.');
-  if (visualWeak)            findings.push('Uñas con debilidad estructural observada (delgadas, quebradizas, blandas o con descamación).');
-  if (isBiter)               findings.push('Hábito de morderse las uñas — considerar técnicas de distracción y refuerzo corto.');
-  if (highExposure)          findings.push('Alta exposición a agua, detergentes o químicos — refuerzo estructural recomendado.');
-  if (d.visual.includes('cuticulas_resecas')) findings.push('Cutículas resecas — incluir tratamiento hidratante en el servicio.');
-  if (!findings.length)      findings.push('Sin hallazgos significativos. Uñas en buen estado para recibir el servicio.');
+  // ── Hallazgos
+  if (hasSerious) {
+    const alertNames = { hongo:'sospecha de hongo', sangrado:'sangrado', mal_olor:'mal olor', coloracion:'cambio de coloración' };
+    findings.push(`⚠ Se detectó: ${seriousAlerts.map(a => alertNames[a]).join(', ')}. Se recomienda valoración médica antes de continuar con el servicio.`);
+  }
+  if (minorAlerts.length) {
+    const alertNames = { inflamacion:'inflamación', dolor_tacto:'dolor al tacto' };
+    findings.push(`Nota para la nail artist: se observa ${minorAlerts.map(a => alertNames[a]).join(' y ')}. Proceder con precaución y evitar presión en esa zona.`);
+  }
+  if (hasPain) {
+    const zona = d.painDetail?.trim() ? d.painDetail.trim() : 'zona no especificada';
+    findings.push(`Nota para la nail artist: la clienta refiere sensibilidad en "${zona}". Revisar esa uña antes de iniciar el servicio.`);
+  }
+  if (d.allergy === 'si')  findings.push('Clienta refiere alergia a productos cosméticos — verificar ingredientes antes de aplicar.');
+  if (d.pregnant === 'si') findings.push('Clienta embarazada — evitar acetona y monómeros; trabajar en espacio bien ventilado.');
+  if (d.fungi === 'si')    findings.push('Antecedente de hongos o infecciones en los últimos 12 meses — inspeccionar con cuidado.');
+  if (visualWeak)          findings.push('Uñas con debilidad estructural (delgadas, quebradizas, blandas o con descamación) — refuerzo recomendado.');
+  if (isBiter)             findings.push('Hábito de morderse las uñas — se recomienda refuerzo corto y técnica de cobertura.');
+  if (highExposure)        findings.push('Alta exposición a agua o químicos — priorizar sistemas de mayor durabilidad y sellado.');
+  if (d.visual.includes('cuticulas_resecas')) findings.push('Cutículas resecas — incluir hidratación de cutícula en el servicio.');
+  if (!findings.length)    findings.push('Sin hallazgos relevantes. Uñas en buen condición para recibir el servicio.');
 
   // ── Tips
-  tips.push('Aplicar aceite de cutícula diariamente (mañana y noche).');
-  if (d.gloves === 'nunca' || d.gloves === 'a_veces') tips.push('Usar guantes de nitrilo para labores domésticas y exposición a agua.');
-  tips.push('No usar las uñas como herramienta (abrir latas, rascar superficies).');
-  tips.push('Solicitar siempre el retiro profesional; evitar arrancar el esmalte o gel.');
-  if (d.allergy === 'si' || d.allergy === 'no_se') tips.push('Informar a tu nail artist sobre cualquier reacción o irritación durante o después del servicio.');
-  if (d.pregnant === 'si') tips.push('Asegurarse de trabajar en espacio bien ventilado durante todo el servicio.');
+  tips.push('Aplicar aceite de cutícula todos los días (mañana y noche).');
+  if (d.gloves === 'nunca' || d.gloves === 'a_veces')
+    tips.push('Usar guantes de nitrilo para labores del hogar y contacto con agua.');
+  tips.push('No usar las uñas como herramienta (abrir latas, rascar, despegar etiquetas).');
+  tips.push('Solicitar siempre el retiro profesional; nunca arrancar el esmalte o gel.');
+  if (d.allergy === 'si' || d.allergy === 'no_se')
+    tips.push('Informar de inmediato cualquier reacción, ardor o irritación durante el servicio.');
+  if (d.pregnant === 'si')
+    tips.push('Asegurarse de que el espacio esté bien ventilado durante toda la atención.');
 
   return { status, statusClass, service, maintLevel, nextMaint, findings, tips };
 }
 
 // ── Generate report
 function generateReport() {
-  const c1 = document.getElementById('consent1').checked;
-  const c2 = document.getElementById('consent2').checked;
-  const c3 = document.getElementById('consent3').checked;
-  if (!c1 || !c2 || !c3) {
+  if (!document.getElementById('consent1').checked ||
+      !document.getElementById('consent2').checked ||
+      !document.getElementById('consent3').checked) {
     alert('Por favor acepta todos los términos del consentimiento para continuar.');
     return;
   }
@@ -195,33 +237,55 @@ function generateReport() {
   const d = collectData();
   const r = diagnose(d);
 
-  // Populate report
-  const dateStr = d.date ? new Date(d.date + 'T12:00:00').toLocaleDateString('es-ES', { year:'numeric', month:'long', day:'numeric' }) : '';
-  document.getElementById('reportDate').textContent = dateStr;
-  document.getElementById('reportArtist').textContent = d.artist;
-  document.getElementById('reportClient').textContent = d.name;
+  const dateStr = d.date
+    ? new Date(d.date + 'T12:00:00').toLocaleDateString('es-ES', { year:'numeric', month:'long', day:'numeric' })
+    : '';
 
-  const statusBlock = document.getElementById('reportStatusBlock');
-  statusBlock.className = 'report-status-block ' + r.statusClass;
-  document.getElementById('reportStatus').textContent  = r.status;
-  document.getElementById('reportService').textContent = r.service;
+  document.getElementById('reportDate').textContent     = dateStr;
+  document.getElementById('reportClient').textContent   = d.name;
+  document.getElementById('reportStatus').textContent   = r.status;
+  document.getElementById('reportService').textContent  = r.service;
   document.getElementById('reportMaintLevel').textContent = r.maintLevel;
   document.getElementById('reportNextMaint').textContent  = r.nextMaint;
 
-  const findingsList = document.getElementById('reportFindings');
-  findingsList.innerHTML = r.findings.map(f => `<li>${f}</li>`).join('');
+  const statusBlock = document.getElementById('reportStatusBlock');
+  statusBlock.className = 'report-status-block ' + r.statusClass;
 
-  const tipsList = document.getElementById('reportTips');
-  tipsList.innerHTML = r.tips.map(t => `<li>${t}</li>`).join('');
+  document.getElementById('reportFindings').innerHTML = r.findings.map(f => `<li>${f}</li>`).join('');
+  document.getElementById('reportTips').innerHTML     = r.tips.map(t => `<li>${t}</li>`).join('');
 
-  // Show overlay
+  // Store data for WhatsApp
+  document.getElementById('btnSend').dataset.report = JSON.stringify({ name: d.name, date: dateStr, status: r.status, service: r.service, nextMaint: r.nextMaint, findings: r.findings });
+
   document.getElementById('reportOverlay').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
 }
 
-// ── Print
-function printReport() {
-  window.print();
+// ── Send report via WhatsApp
+function sendReport() {
+  const raw = document.getElementById('btnSend').dataset.report;
+  const rep = raw ? JSON.parse(raw) : {};
+
+  const findingLines = (rep.findings || []).map(f => `  • ${f}`).join('\n');
+
+  const text =
+`🌿 *TULUM Beauty Salon*
+*Nail Health Report*
+
+👤 Clienta: ${rep.name || ''}
+📅 Fecha: ${rep.date || ''}
+
+*Estado de uñas:* ${rep.status || ''}
+*Servicio recomendado:* ${rep.service || ''}
+*Próximo mantenimiento:* ${rep.nextMaint || ''}
+
+*Hallazgos:*
+${findingLines}
+
+_En TULUM priorizamos la salud de tu uña antes que cualquier aplicación._`;
+
+  const url = `https://api.whatsapp.com/send/?phone=${WA_NUMBER}&text=${encodeURIComponent(text)}&type=phone_number&app_absent=0`;
+  window.open(url, '_blank');
 }
 
 // ── Reset
@@ -229,14 +293,11 @@ function resetForm() {
   document.getElementById('reportOverlay').classList.add('hidden');
   document.body.style.overflow = '';
 
-  // Reset all inputs
-  document.querySelectorAll('input[type="text"], input[type="date"]').forEach(el => { el.value = ''; });
+  document.querySelectorAll('input[type="text"]').forEach(el => { el.value = ''; });
   document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(el => { el.checked = false; });
+  document.getElementById('clientDate').value = todayISO();
+  document.getElementById('painDetailGroup').classList.add('hidden');
 
-  const today = new Date().toISOString().split('T')[0];
-  document.getElementById('clientDate').value = today;
-
-  // Go back to step 1
   document.getElementById(`step${currentStep}`).classList.add('hidden');
   currentStep = 1;
   document.getElementById('step1').classList.remove('hidden');
