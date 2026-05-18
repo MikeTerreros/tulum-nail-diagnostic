@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diagnóstico de Salud de Uñas · TULUM</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- HEADER -->
+    <header class="brand-header">
+      <div class="brand-logo">TULUM</div>
+      <div class="brand-tagline">Beauty Salon · Nail Health Diagnostic</div>
+    </header>
+
+    <!-- PROGRESS BAR -->
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar" id="progressBar"></div>
+      <div class="progress-steps" id="progressSteps"></div>
+    </div>
+
+    <!-- FORM CONTAINER -->
+    <main class="form-container" id="formContainer">
+
+      <!-- STEP 1: Información de la clienta -->
+      <section class="step" id="step1">
+        <div class="step-header">
+          <span class="step-badge">01</span>
+          <h2>Información de la Clienta</h2>
+        </div>
+        <div class="fields">
+          <div class="field-group">
+            <label>Nombre completo</label>
+            <input type="text" id="clientName" placeholder="Ingresa el nombre completo" />
+          </div>
+          <div class="field-row">
+            <div class="field-group">
+              <label>Fecha</label>
+              <input type="date" id="clientDate" />
+            </div>
+            <div class="field-group">
+              <label>Nail Artist</label>
+              <input type="text" id="nailArtist" placeholder="Nombre de la nail artist" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Servicio de interés <span class="hint">(puedes seleccionar varios)</span></label>
+            <div class="checkbox-grid">
+              <label class="chip"><input type="checkbox" name="service" value="Esmaltado tradicional" /><span>Esmaltado tradicional</span></label>
+              <label class="chip"><input type="checkbox" name="service" value="Semipermanente con Rubber Base" /><span>Semipermanente con Rubber Base</span></label>
+              <label class="chip"><input type="checkbox" name="service" value="Builder Gel" /><span>Builder Gel</span></label>
+              <label class="chip"><input type="checkbox" name="service" value="Dual Form" /><span>Dual Form</span></label>
+              <label class="chip"><input type="checkbox" name="service" value="Polygel" /><span>Polygel</span></label>
+              <label class="chip"><input type="checkbox" name="service" value="Pedicura tradicional" /><span>Pedicura tradicional</span></label>
+              <label class="chip"><input type="checkbox" name="service" value="Pedicura semipermanente" /><span>Pedicura semipermanente</span></label>
+              <label class="chip"><input type="checkbox" name="service" value="Reparaciones" /><span>Reparaciones</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="nav-row"><button class="btn-primary" onclick="goStep(2)">Continuar</button></div>
+      </section>
+
+      <!-- STEP 2: Historial -->
+      <section class="step hidden" id="step2">
+        <div class="step-header">
+          <span class="step-badge">02</span>
+          <h2>Historial Relevante</h2>
+          <p class="step-desc">Esta información nos ayuda a proteger tu salud durante el servicio.</p>
+        </div>
+        <div class="fields">
+          <div class="field-group">
+            <label>¿Tienes alguna alergia conocida a productos cosméticos?</label>
+            <div class="radio-group" data-field="allergy">
+              <label class="radio-pill"><input type="radio" name="allergy" value="si" /><span>Sí</span></label>
+              <label class="radio-pill"><input type="radio" name="allergy" value="no" /><span>No</span></label>
+              <label class="radio-pill"><input type="radio" name="allergy" value="no_se" /><span>No estoy segura</span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>¿Estás embarazada?</label>
+            <div class="radio-group" data-field="pregnant">
+              <label class="radio-pill"><input type="radio" name="pregnant" value="si" /><span>Sí</span></label>
+              <label class="radio-pill"><input type="radio" name="pregnant" value="no" /><span>No</span></label>
+              <label class="radio-pill"><input type="radio" name="pregnant" value="no_respondo" /><span>Prefiero no responder</span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>¿Has tenido hongos, infecciones o problemas en las uñas en los últimos 12 meses?</label>
+            <div class="radio-group" data-field="fungi">
+              <label class="radio-pill"><input type="radio" name="fungi" value="si" /><span>Sí</span></label>
+              <label class="radio-pill"><input type="radio" name="fungi" value="no" /><span>No</span></label>
+              <label class="radio-pill"><input type="radio" name="fungi" value="no_se" /><span>No estoy segura</span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>¿Actualmente sientes dolor, sensibilidad o inflamación en alguna uña?</label>
+            <div class="radio-group" data-field="pain">
+              <label class="radio-pill"><input type="radio" name="pain" value="si" /><span>Sí</span></label>
+              <label class="radio-pill"><input type="radio" name="pain" value="no" /><span>No</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button class="btn-secondary" onclick="goStep(1)">Atrás</button>
+          <button class="btn-primary" onclick="goStep(3)">Continuar</button>
+        </div>
+      </section>
+
+      <!-- STEP 3: Evaluación visual -->
+      <section class="step hidden" id="step3">
+        <div class="step-header">
+          <span class="step-badge">03</span>
+          <h2>Evaluación Visual</h2>
+          <p class="step-desc">Selecciona todo lo que observas durante la evaluación de la clienta.</p>
+          <div class="artist-badge">Solo para Nail Artist</div>
+        </div>
+        <div class="fields">
+          <div class="field-group">
+            <label>Aspecto general de la uña</label>
+            <div class="checkbox-grid">
+              <label class="chip"><input type="checkbox" name="visual" value="saludable" /><span>Uñas saludables</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="delgada" /><span>Uñas delgadas</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="quebradiza" /><span>Uñas quebradizas</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="blanda" /><span>Uñas blandas</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="descamacion" /><span>Con descamación</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="estrias" /><span>Con estrías</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="muy_corta" /><span>Uñas muy cortas</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="mordida" /><span>Uñas mordidas</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="onicolisis" /><span>Con onicolisis</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="cuticulas_resecas" /><span>Cutículas resecas</span></label>
+              <label class="chip"><input type="checkbox" name="visual" value="piel_sensible" /><span>Piel sensible</span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="label-alert">Signos de alerta <span class="alert-icon">⚠</span></label>
+            <div class="checkbox-grid">
+              <label class="chip chip-alert"><input type="checkbox" name="alert" value="enrojecimiento" /><span>Enrojecimiento</span></label>
+              <label class="chip chip-alert"><input type="checkbox" name="alert" value="inflamacion" /><span>Inflamación</span></label>
+              <label class="chip chip-alert"><input type="checkbox" name="alert" value="dolor_tacto" /><span>Dolor al tacto</span></label>
+              <label class="chip chip-alert"><input type="checkbox" name="alert" value="coloracion" /><span>Coloración amarilla/verde/marrón</span></label>
+              <label class="chip chip-alert"><input type="checkbox" name="alert" value="engrosamiento" /><span>Engrosamiento</span></label>
+              <label class="chip chip-alert"><input type="checkbox" name="alert" value="mal_olor" /><span>Mal olor</span></label>
+              <label class="chip chip-alert"><input type="checkbox" name="alert" value="hongo" /><span>Sospecha de hongo</span></label>
+              <label class="chip chip-alert"><input type="checkbox" name="alert" value="sangrado" /><span>Sangrado</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button class="btn-secondary" onclick="goStep(2)">Atrás</button>
+          <button class="btn-primary" onclick="goStep(4)">Continuar</button>
+        </div>
+      </section>
+
+      <!-- STEP 4: Hábitos -->
+      <section class="step hidden" id="step4">
+        <div class="step-header">
+          <span class="step-badge">04</span>
+          <h2>Hábitos de la Clienta</h2>
+        </div>
+        <div class="fields">
+          <div class="field-group">
+            <label>¿Con qué frecuencia lavas tus manos o usas gel antibacterial?</label>
+            <div class="radio-group">
+              <label class="radio-pill"><input type="radio" name="handwash" value="baja" /><span>Baja</span></label>
+              <label class="radio-pill"><input type="radio" name="handwash" value="media" /><span>Media</span></label>
+              <label class="radio-pill"><input type="radio" name="handwash" value="alta" /><span>Alta</span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>¿Tus manos están frecuentemente expuestas a agua, detergentes o químicos?</label>
+            <div class="radio-group">
+              <label class="radio-pill"><input type="radio" name="exposure" value="si" /><span>Sí</span></label>
+              <label class="radio-pill"><input type="radio" name="exposure" value="no" /><span>No</span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>¿Usas guantes para labores domésticas?</label>
+            <div class="radio-group">
+              <label class="radio-pill"><input type="radio" name="gloves" value="siempre" /><span>Siempre</span></label>
+              <label class="radio-pill"><input type="radio" name="gloves" value="a_veces" /><span>A veces</span></label>
+              <label class="radio-pill"><input type="radio" name="gloves" value="nunca" /><span>Nunca</span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>¿Te muerdes las uñas?</label>
+            <div class="radio-group">
+              <label class="radio-pill"><input type="radio" name="biting" value="nunca" /><span>Nunca</span></label>
+              <label class="radio-pill"><input type="radio" name="biting" value="ocasional" /><span>Ocasionalmente</span></label>
+              <label class="radio-pill"><input type="radio" name="biting" value="frecuente" /><span>Frecuentemente</span></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>¿Con qué frecuencia deseas mantenimiento?</label>
+            <div class="radio-group flex-wrap">
+              <label class="radio-pill"><input type="radio" name="maintenance" value="1sem" /><span>Cada semana</span></label>
+              <label class="radio-pill"><input type="radio" name="maintenance" value="2sem" /><span>Cada 2 semanas</span></label>
+              <label class="radio-pill"><input type="radio" name="maintenance" value="3sem" /><span>Cada 3 semanas</span></label>
+              <label class="radio-pill"><input type="radio" name="maintenance" value="4sem" /><span>Cada 4 semanas o más</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button class="btn-secondary" onclick="goStep(3)">Atrás</button>
+          <button class="btn-primary" onclick="goStep(5)">Continuar</button>
+        </div>
+      </section>
+
+      <!-- STEP 5: Objetivo -->
+      <section class="step hidden" id="step5">
+        <div class="step-header">
+          <span class="step-badge">05</span>
+          <h2>¿Qué deseas lograr?</h2>
+          <p class="step-desc">Selecciona todos los objetivos que apliquen.</p>
+        </div>
+        <div class="fields">
+          <div class="field-group">
+            <div class="checkbox-grid goals-grid">
+              <label class="chip chip-goal"><input type="checkbox" name="goal" value="natural" /><span>Quiero un look natural</span></label>
+              <label class="chip chip-goal"><input type="checkbox" name="goal" value="reforzar" /><span>Quiero reforzar mi uña natural</span></label>
+              <label class="chip chip-goal"><input type="checkbox" name="goal" value="duracion" /><span>Quiero mayor duración</span></label>
+              <label class="chip chip-goal"><input type="checkbox" name="goal" value="alargar" /><span>Quiero alargar mis uñas</span></label>
+              <label class="chip chip-goal"><input type="checkbox" name="goal" value="debiles" /><span>Tengo uñas débiles y se quiebran</span></label>
+              <label class="chip chip-goal"><input type="checkbox" name="goal" value="no_morder" /><span>Quiero dejar de morderlas</span></label>
+              <label class="chip chip-goal"><input type="checkbox" name="goal" value="bajo_mantenimiento" /><span>Opción de bajo mantenimiento</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button class="btn-secondary" onclick="goStep(4)">Atrás</button>
+          <button class="btn-primary" onclick="goStep(6)">Ver mi diagnóstico</button>
+        </div>
+      </section>
+
+      <!-- STEP 6: Consentimiento + Reporte -->
+      <section class="step hidden" id="step6">
+        <div class="step-header">
+          <span class="step-badge">06</span>
+          <h2>Consentimiento</h2>
+        </div>
+        <div class="fields">
+          <div class="consent-block">
+            <label class="consent-item">
+              <input type="checkbox" id="consent1" />
+              <span>Confirmo que la información suministrada es correcta.</span>
+            </label>
+            <label class="consent-item">
+              <input type="checkbox" id="consent2" />
+              <span>Entiendo que si se detectan signos de infección o alteraciones importantes, el servicio puede ser pospuesto.</span>
+            </label>
+            <label class="consent-item">
+              <input type="checkbox" id="consent3" />
+              <span>Autorizo a <strong>TULUM Beauty Salon</strong> a realizar el servicio recomendado.</span>
+            </label>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button class="btn-secondary" onclick="goStep(5)">Atrás</button>
+          <button class="btn-primary" id="btnGenerate" onclick="generateReport()">Generar Nail Health Report</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- REPORT CARD -->
+    <div class="report-overlay hidden" id="reportOverlay">
+      <div class="report-card" id="reportCard">
+        <div class="report-brand">TULUM</div>
+        <h1 class="report-title">Tu Nail Health Report</h1>
+        <div class="report-date" id="reportDate"></div>
+
+        <div class="report-status-block" id="reportStatusBlock">
+          <div class="status-label">Estado de tus uñas</div>
+          <div class="status-value" id="reportStatus"></div>
+        </div>
+
+        <div class="report-grid">
+          <div class="report-item">
+            <div class="report-item-label">Servicio ideal para ti</div>
+            <div class="report-item-value" id="reportService"></div>
+          </div>
+          <div class="report-item">
+            <div class="report-item-label">Nivel de mantenimiento</div>
+            <div class="report-item-value" id="reportMaintLevel"></div>
+          </div>
+          <div class="report-item">
+            <div class="report-item-label">Próximo mantenimiento</div>
+            <div class="report-item-value" id="reportNextMaint"></div>
+          </div>
+        </div>
+
+        <div class="report-findings" id="reportFindingsBlock">
+          <div class="report-section-label">Hallazgos relevantes</div>
+          <ul id="reportFindings"></ul>
+        </div>
+
+        <div class="report-tips">
+          <div class="report-section-label">Consejos personalizados</div>
+          <ul id="reportTips"></ul>
+        </div>
+
+        <div class="report-signature">
+          <div class="sig-line"></div>
+          <div class="sig-text">Nail Artist: <span id="reportArtist"></span></div>
+          <div class="sig-text">Clienta: <span id="reportClient"></span></div>
+        </div>
+
+        <div class="report-actions">
+          <button class="btn-secondary" onclick="resetForm()">Nueva consulta</button>
+          <button class="btn-primary" onclick="printReport()">Imprimir reporte</button>
+        </div>
+
+        <div class="report-footer">En TULUM priorizamos la salud de tu uña antes que cualquier aplicación.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
